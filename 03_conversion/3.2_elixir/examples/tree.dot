@@ -1,0 +1,19 @@
+digraph G {
+  rankdir=LR;
+  "node_1" [label="node_1", shape=ellipse];
+  "node_2" [label="node_2", shape=ellipse];
+  "Human" [label="Human", shape=box];
+  "Chimp" [label="Chimp", shape=box];
+  "Rodents" [label="Rodents", shape=ellipse];
+  "Mouse" [label="Mouse", shape=box];
+  "Rat" [label="Rat", shape=box];
+  "Zebrafish" [label="Zebrafish", shape=box];
+
+  "node_1" -> "node_2" [label="0.15"];
+  "node_2" -> "Human" [label="0.12"];
+  "node_2" -> "Chimp" [label="0.10"];
+  "node_1" -> "Rodents" [label="0.20"];
+  "Rodents" -> "Mouse" [label="0.35"];
+  "Rodents" -> "Rat" [label="0.32"];
+  "node_1" -> "Zebrafish";
+}

@@ -5,8 +5,7 @@
 ## Запуск
 
 ```bash
-scalac src/main.scala
-scala Main examples/refs.bib examples/refs.ris
+scala run src/main.scala -- examples/refs.bib examples/refs.ris
 ```
 
 Содержимое сгенерированного `examples/refs.ris`:

@@ -1,4 +1,5 @@
 import std/[os, strutils, tables, strformat]
+from std/unicode import runeLen
 
 type
   KeyInfo = object
@@ -19,17 +20,25 @@ type
 
 const
   FingerOrder = [
-    ("L1", "Л-мизинец   "),
+    ("L1", "Л-мизинец"),
     ("L2", "Л-безымянный"),
-    ("L3", "Л-средний   "),
-    ("L4", "Л-указательн"),
-    ("L5", "Л-большой   "),
-    ("R5", "П-большой   "),
-    ("R4", "П-указательн"),
-    ("R3", "П-средний   "),
+    ("L3", "Л-средний"),
+    ("L4", "Л-указательный"),
+    ("L5", "Л-большой"),
+    ("R5", "П-большой"),
+    ("R4", "П-указательный"),
+    ("R3", "П-средний"),
     ("R2", "П-безымянный"),
-    ("R1", "П-мизинец   ")
+    ("R1", "П-мизинец")
   ]
+
+proc padRight(s: string, width: int): string =
+  let diff = width - runeLen(s)
+  if diff > 0: s & repeat(' ', diff) else: s
+
+proc padLeft(s: string, width: int): string =
+  let diff = width - runeLen(s)
+  if diff > 0: repeat(' ', diff) & s else: s
 
 proc loadLayouts(path: string): Table[string, LayoutMap] =
   result = initTable[string, LayoutMap]()
@@ -91,7 +100,6 @@ proc analyzeFile(textPath: string, name: string, layout: LayoutMap): LayoutStats
   var prevCh: char = '\0'
   var prevInfo: KeyInfo
 
-  # Потоковое чтение буфером фиксированного размера
   var buf: array[4096, char]
   while true:
     let nRead = f.readChars(buf)
@@ -117,7 +125,6 @@ proc analyzeFile(textPath: string, name: string, layout: LayoutMap): LayoutStats
         prevCh = ch
         prevInfo = info
       else:
-        # Разрыв последовательности при пробелах/неизвестных символах
         hasPrev = false
 
 proc pct(part, total: int): float =
@@ -125,8 +132,8 @@ proc pct(part, total: int): float =
 
 proc makeBar(percent: float, maxPercent: float, width = 20): string =
   if maxPercent <= 0.0: return ""
-  let len = int((percent / maxPercent) * width.float + 0.5)
-  result = repeat('#', len)
+  let barLen = int((percent / maxPercent) * width.float + 0.5)
+  result = repeat('#', barLen)
 
 proc buildReport(q, d: LayoutStats, textPath: string): string =
   var lines: seq[string] = @[]
@@ -135,21 +142,25 @@ proc buildReport(q, d: LayoutStats, textPath: string): string =
   lines.add(&"Учтено нажатий: QWERTY = {q.totalKeys}, DVORAK = {d.totalKeys}")
   lines.add("")
 
-  let qAlt = pct(q.alternations, q.bigrams)
-  let dAlt = pct(d.alternations, d.bigrams)
-  let qSfb = pct(q.sameFingerBigrams, q.bigrams)
-  let dSfb = pct(d.sameFingerBigrams, d.bigrams)
-  let qHome = pct(q.rowCounts["home"], q.totalKeys)
-  let dHome = pct(d.rowCounts["home"], d.totalKeys)
+  let qAlt    = pct(q.alternations, q.bigrams)
+  let dAlt    = pct(d.alternations, d.bigrams)
+  let qSfb    = pct(q.sameFingerBigrams, q.bigrams)
+  let dSfb    = pct(d.sameFingerBigrams, d.bigrams)
+  let qHome   = pct(q.rowCounts["home"], q.totalKeys)
+  let dHome   = pct(d.rowCounts["home"], d.totalKeys)
+  let qTop    = pct(q.rowCounts["top"], q.totalKeys)
+  let dTop    = pct(d.rowCounts["top"], d.totalKeys)
+  let qBottom = pct(q.rowCounts["bottom"], q.totalKeys)
+  let dBottom = pct(d.rowCounts["bottom"], d.totalKeys)
 
-  lines.add(fmt"{'Метрика':<34} | {'QWERTY':>12} | {'DVORAK':>12}")
+  lines.add(padRight("Метрика", 34) & " | " & padLeft("QWERTY", 12) & " | " & padLeft("DVORAK", 12))
   lines.add(repeat('-', 65))
-  lines.add(fmt"{'Чередование рук (%)':<34} | {qAlt:>11.2f}% | {dAlt:>11.2f}%")
-  lines.add(fmt"{'Прыжки одним пальцем (SFB, шт.)':<34} | {q.sameFingerBigrams:>12} | {d.sameFingerBigrams:>12}")
-  lines.add(fmt"{'Доля SFB (%)':<34} | {qSfb:>11.2f}% | {dSfb:>11.2f}%")
-  lines.add(fmt"{'Домашний ряд (%)':<34} | {qHome:>11.2f}% | {dHome:>11.2f}%")
-  lines.add(fmt"{'Верхний ряд (%)':<34} | {pct(q.rowCounts[\"top\"], q.totalKeys):>11.2f}% | {pct(d.rowCounts[\"top\"], d.totalKeys):>11.2f}%")
-  lines.add(fmt"{'Нижний ряд (%)':<34} | {pct(q.rowCounts[\"bottom\"], q.totalKeys):>11.2f}% | {pct(d.rowCounts[\"bottom\"], d.totalKeys):>11.2f}%")
+  lines.add(padRight("Чередование рук (%)", 34) & fmt" | {qAlt:>11.2f}% | {dAlt:>11.2f}%")
+  lines.add(padRight("Прыжки одним пальцем (SFB, шт.)", 34) & fmt" | {q.sameFingerBigrams:>12} | {d.sameFingerBigrams:>12}")
+  lines.add(padRight("Доля SFB (%)", 34) & fmt" | {qSfb:>11.2f}% | {dSfb:>11.2f}%")
+  lines.add(padRight("Домашний ряд (%)", 34) & fmt" | {qHome:>11.2f}% | {dHome:>11.2f}%")
+  lines.add(padRight("Верхний ряд (%)", 34) & fmt" | {qTop:>11.2f}% | {dTop:>11.2f}%")
+  lines.add(padRight("Нижний ряд (%)", 34) & fmt" | {qBottom:>11.2f}% | {dBottom:>11.2f}%")
   lines.add("")
   lines.add("=== ASCII-карта нагрузки по пальцам ===")
 
@@ -162,12 +173,11 @@ proc buildReport(q, d: LayoutStats, textPath: string): string =
     let dp = pct(d.fingerCounts[code], d.totalKeys)
     if qp == 0.0 and dp == 0.0:
       continue
-    lines.add(fmt"{code} ({label}):")
+    lines.add(&"{code} ({label}):")
     lines.add(fmt"   QWERTY {qp:>5.1f}% | {makeBar(qp, maxPct)}")
     lines.add(fmt"   DVORAK {dp:>5.1f}% | {makeBar(dp, maxPct)}")
 
   lines.add("")
-  # Интегральный балл удобства (выше — лучше)
   var qWins = 0
   var dWins = 0
   if qAlt > dAlt: inc qWins else: inc dWins

@@ -1,0 +1,14 @@
+# Скомпилированные бинарники и байткод
+**/main
+*.exe
+*.class
+*.tasty
+*.jar
+*.hi
+*.o
+
+# Кэш Scala CLI и системный мусор
+.scala-build/
+.bsp/
+.DS_Store
+Thumbs.db
