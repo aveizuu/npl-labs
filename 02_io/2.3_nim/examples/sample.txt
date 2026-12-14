@@ -1,0 +1,4 @@
+Programming in modern languages lets developers pick the right tool for every task.
+Ergonomic keyboard layouts such as Dvorak try to place the most frequent English letters
+on the home row and encourage smooth alternation between left and right hands,
+reducing awkward same-finger jumps and uneven load on weaker fingers.
